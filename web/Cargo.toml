@@ -1,0 +1,11 @@
+[package]
+name = "classcalc-es-web"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+classcalc-es-core = { path = "../core" }
