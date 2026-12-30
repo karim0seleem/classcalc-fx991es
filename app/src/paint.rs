@@ -144,12 +144,6 @@ impl Canvas {
         let m = self.mask(v);
         self.fill(&m, |_, _| (c, 1.0));
     }
-    pub fn shadow(&mut self, m: &Mask, dx: f32, dy: f32, soft: f32, k: f32) {
-        let mut s = m.blur(soft * self.u);
-        s.x += (dx * self.u).round() as i32;
-        s.y += (dy * self.u).round() as i32;
-        self.fill(&s, |_, _| ([0.0; 3], k));
-    }
     /// Along the edge on the side that (dx, dy) comes from, inside the shape
     pub fn rim(&mut self, m: &Mask, dx: f32, dy: f32, soft: f32, c: Rgb, k: f32) {
         let far = if soft > 0.0 { m.blur(soft * self.u) } else { m.clone() };

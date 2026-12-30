@@ -1,4 +1,4 @@
-//! The case: a black body with metal round keys. Places are those in the picture it follows, from `ORIGIN` on.
+//! The case: a black body with plain flat keys. Places are those in the picture it follows, from `ORIGIN` on.
 use crate::paint::*;
 use eframe::egui::*;
 
@@ -7,6 +7,8 @@ pub const ORIGIN: Vec2 = vec2(394.0, 54.0);
 const BACK: Rgb = hex(0xdcddde);
 /// The face of the case. In the window it goes on to the edges.
 const FACE: f32 = 45.0;
+/// The small keys, and what is around the round ones
+const DARK: f32 = 18.0;
 pub const FACE_COLOR: Color32 = Color32::from_gray(FACE as u8);
 const GLASS_RGB: Rgb = hex(0xcfe3e3);
 pub const GLASS: Color32 = Color32::from_rgb(0xcf, 0xe3, 0xe3);
@@ -33,17 +35,6 @@ fn body(inset: f32) -> Vec<Point> {
         let q = |v: f32| v.abs().powf(2.0 / 2.35) * r;
         (cx + a.cos().signum() * (w - r + q(a.cos())), cy + a.sin().signum() * (h - r + q(a.sin())))
     }).collect()
-}
-/// Metal turned on a lathe: light in two directions from the middle, and fine rings
-fn metal(x: f32, y: f32, c: Vec2, u: f32) -> Rgb {
-    let (dx, dy) = (x - c.x, y - c.y);
-    let (d, a) = (dx.hypot(dy), dy.atan2(dx));
-    let shine = (2.0 * (a - 0.14)).cos();
-    let ring = 3.4f32.max(2.6 / u);
-    // rings finer than the points of the picture would only make patterns
-    let rings = (d * std::f32::consts::TAU / ring).cos();
-    let v = 111.0 + 41.0 * shine * step(0.0, 5.0, d) + (0.22 * rings) * (90.0 + 40.0 * shine) + 42.0 * step(4.5, 0.0, d);
-    [v, v, v + 2.0]
 }
 /// The round edge of the case, and its face with the light on it
 fn edge(c: &mut Canvas, u: f32) {
@@ -106,67 +97,22 @@ pub fn case(w: usize, h: usize, u: f32, alone: bool) -> Canvas {
     c.rim(&m, 1.5, 0.0, 1.0, hex(0x5a6666), 0.5);
     c.rim(&m, -1.5, -1.5, 1.0, hex(0x5a6666), 0.5);
 
-    // what the round keys stand on
-    for x in [488.3, 846.0] {
-        let m = c.mask(&block(x - 27.5, 537.0, x + 109.8, 593.0, [28.0; 4]));
-        c.fill(&m, |_, _| (level(38.0), 1.0));
-        c.rim(&m, 0.0, 2.0, 1.0, level(0.0), 0.5);
-        c.strokes(&[vec![(x + 14.0, 591.6), (x + 68.0, 591.6)]], 1.3, level(150.0));
-    }
+    // the keys: one plain colour each, the round ones and the arrows in a dark ring
     let base = c.mask(&block(633.0, 550.0, 783.5, 664.0, [38.0; 4]));
-    c.shadow(&base, 0.0, 0.0, 2.0, 0.6);
-    c.fill(&base, |x, y| {
-        // six-sided cells
-        let (r, h) = (13.5f32, 13.5 * 3f32.sqrt());
-        let (px, py) = (x - 708.3, y - 606.0);
-        let near = [(0.0, 0.0), (1.5 * r, h / 2.0)].map(|(ox, oy)| {
-            let (qx, qy) = (px - ox, py - oy);
-            let (qx, qy) = (qx - (qx / (3.0 * r)).round() * 3.0 * r, qy - (qy / h).round() * h);
-            let d = qy.abs().max(qx.abs() * 0.866 + qy.abs() * 0.5);
-            (d, qx + qy)
-        });
-        let (d, slope) = if near[0].0 < near[1].0 { near[0] } else { near[1] };
-        let edge = h / 2.0 - d;
-        let v = 27.0 - slope * 0.75;
-        (level(6.0 + (v - 6.0) * step(0.6, 1.8, edge) + 22.0 * step(1.2, 2.0, edge) * step(3.6, 2.2, edge)), 1.0)
-    });
-    c.rim(&base, -1.6, -1.6, 0.0, level(175.0), 0.6);
-    c.rim(&base, 1.4, 1.4, 0.0, level(90.0), 0.4);
-
+    c.fill(&base, |_, _| (level(DARK), 1.0));
     for (id, at, size) in crate::places() {
-        let m = c.mask(&outline(id, at, size, 0.0));
-        match kind(id) {
-            Kind::Round | Kind::Arrow => {
-                c.shadow(&m, 0.0, 2.0, 2.0, 0.75);
-                let edge = c.mask(&outline(id, at, size, -1.6));
-                c.fill(&edge, |_, _| (level(10.0), 1.0));
-                c.fill(&m, |x, y| (metal(x, y, at, u), 1.0));
-                c.rim(&m, 0.0, -1.4, 0.0, level(0.0), 0.35);
-                c.rim(&m, 0.0, 1.4, 0.0, level(255.0), 0.25);
-            }
-            k => {
-                let wide = c.mask(&outline(id, at, size, -2.0));
-                c.shadow(&wide, 0.0, 2.0, 2.0, 0.55);
-                c.fill(&wide, |_, _| (level(6.0), 1.0));
-                let left = at.x - size.x / 2.0;
-                let top = at.y - size.y / 2.0;
-                let foot_row = at.y > 1200.0;
-                c.fill(&m, |x, y| {
-                    let (d, s, t) = (x - left, (y - top) / size.y, (x - left) / size.x);
-                    (match k {
-                        Kind::Small => level(along(&[(0.0, 66.0), (8.0, 60.0), (15.0, 54.0), (22.0, 44.0), (30.0, 39.0), (45.0, 35.0), (70.0, 31.0)], d) * (1.04 - 0.1 * s)),
-                        Kind::Green => mix(hex(0x7d9d2d), hex(0x9cb962), step(0.35, 1.0, t)),
-                        _ if foot_row => level(along(&[(0.0, 124.0), (0.12, 119.0), (0.45, 98.0), (1.0, 94.0)], s)),
-                        _ => level(87.0 + 37.0 * t - 5.0 * step(0.75, 1.0, s)),
-                    }, 1.0)
-                });
-                let shine = if k == Kind::Small { 0.2 } else { 0.3 };
-                c.rim(&m, 0.0, 1.4, 0.0, level(255.0), shine);
-                c.rim(&m, 0.0, -1.4, 0.0, level(255.0), shine * 0.8);
-                c.rim(&m, 1.4, 0.0, 0.0, level(255.0), shine * 0.6);
-                c.rim(&m, -1.4, 0.0, 0.0, level(255.0), shine * 0.6);
-            }
+        if matches!(kind(id), Kind::Round | Kind::Arrow) {
+            let ring = c.mask(&outline(id, at, size, -3.5));
+            c.fill(&ring, |_, _| (level(DARK), 1.0));
         }
+        let color = match kind(id) {
+            Kind::Round | Kind::Arrow => level(150.0),
+            Kind::Small => level(DARK),
+            Kind::Number => level(98.0),
+            Kind::Green => hex(0x86a63a),
+        };
+        let m = c.mask(&outline(id, at, size, 0.0));
+        c.fill(&m, |_, _| (color, 1.0));
     }
     for &(a, b, foot, color) in TIES {
         for (x, d) in [(a, 7.0), (b, -7.0)] {
