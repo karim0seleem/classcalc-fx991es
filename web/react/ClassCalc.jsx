@@ -7,60 +7,60 @@ const small = new URL('./case-small.webp', import.meta.url).href;
 const large = new URL('./case.webp', import.meta.url).href;
 const signs = new URL('./signs.webp', import.meta.url).href;
 
-// The case is 630 × 1312 units; everything is placed in parts of that, so it follows any size
-const W = 630, H = 1312;
+// The case is 773 × 1292 units; everything is placed in parts of that, so it follows any size
+const W = 773, H = 1292;
 const box = (x, y, w, h) => ({ left: `${x / W * 100}%`, top: `${y / H * 100}%`, width: `${w / W * 100}%`, height: `${h / H * 100}%` });
 const KEYS = [
-  ['shift', 69.3, 486.4, 50, 50],
-  ['alpha', 151.2, 486.4, 50, 50],
-  ['mode', 427, 486.4, 50, 50],
-  ['on', 509, 486.4, 50, 50],
-  ['up', 291.7, 480.1, 45.2, 60.6],
-  ['down', 291.7, 563.3, 45.2, 60.6],
-  ['left', 218.1, 529.7, 67, 44.6],
-  ['right', 343.5, 529.7, 67, 44.6],
-  ['calc', 61.5, 592.5, 70.8, 43.2],
-  ['integral', 148.5, 592.5, 70.8, 43.2],
-  ['inv', 410.1, 592.5, 70.8, 43.2],
-  ['logk', 497.2, 592.5, 70.8, 43.2],
-  ['frac', 61.5, 667.4, 70.8, 43.2],
-  ['sqrt', 148.5, 667.4, 70.8, 43.2],
-  ['square', 235.4, 667.4, 70.8, 43.2],
-  ['powk', 322.8, 667.4, 70.8, 43.2],
-  ['log10', 410.1, 667.4, 70.8, 43.2],
-  ['ln', 497.2, 667.4, 70.8, 43.2],
-  ['neg', 61.5, 742.7, 70.8, 43.2],
-  ['dms', 148.5, 742.7, 70.8, 43.2],
-  ['hyp', 235.4, 742.7, 70.8, 43.2],
-  ['sin', 322.8, 742.7, 70.8, 43.2],
-  ['cos', 410.1, 742.7, 70.8, 43.2],
-  ['tan', 497.2, 742.7, 70.8, 43.2],
-  ['rcl', 61.5, 817.5, 70.8, 43.2],
-  ['eng', 148.5, 817.5, 70.8, 43.2],
-  ['lparen', 235.4, 817.5, 70.8, 43.2],
-  ['rparen', 322.8, 817.5, 70.8, 43.2],
-  ['sd', 410.1, 817.5, 70.8, 43.2],
-  ['mplus', 497.2, 817.5, 70.8, 43.2],
-  ['7', 61.8, 904.8, 86.4, 62],
-  ['8', 167.2, 904.8, 86.4, 62],
-  ['9', 272, 904.8, 86.4, 62],
-  ['del', 377, 904.8, 86.4, 62],
-  ['ac', 481.8, 904.8, 86.4, 62],
-  ['4', 61.8, 995.6, 86.4, 62],
-  ['5', 167.2, 995.6, 86.4, 62],
-  ['6', 272, 995.6, 86.4, 62],
-  ['times', 377, 995.6, 86.4, 62],
-  ['divide', 481.8, 995.6, 86.4, 62],
-  ['1', 61.8, 1086.8, 86.4, 62],
-  ['2', 167.2, 1086.8, 86.4, 62],
-  ['3', 272, 1086.8, 86.4, 62],
-  ['plus', 377, 1086.8, 86.4, 62],
-  ['minus', 481.8, 1086.8, 86.4, 62],
-  ['0', 61.8, 1177.6, 86.4, 62],
-  ['dot', 167.2, 1177.6, 86.4, 62],
-  ['exp', 272, 1177.6, 86.4, 62],
-  ['ans', 377, 1177.6, 86.4, 62],
-  ['eq', 481.8, 1177.6, 86.4, 62],
+  ['shift', 67, 355, 80, 80],
+  ['alpha', 164, 355, 80, 80],
+  ['mode', 526.5, 355, 80, 80],
+  ['on', 624, 355, 80, 80],
+  ['up', 358, 352, 55, 74],
+  ['down', 358, 454, 55, 74],
+  ['left', 267.5, 412.75, 82, 54.5],
+  ['right', 421.5, 412.75, 82, 54.5],
+  ['calc', 67, 495, 91, 53.5],
+  ['integral', 176.4, 495, 91, 53.5],
+  ['inv', 504.6, 495, 91, 53.5],
+  ['logk', 614, 495, 91, 53.5],
+  ['frac', 67, 587, 91, 53.5],
+  ['sqrt', 176.4, 587, 91, 53.5],
+  ['square', 285.8, 587, 91, 53.5],
+  ['powk', 395.2, 587, 91, 53.5],
+  ['log10', 504.6, 587, 91, 53.5],
+  ['ln', 614, 587, 91, 53.5],
+  ['neg', 67, 679, 91, 53.5],
+  ['dms', 176.4, 679, 91, 53.5],
+  ['hyp', 285.8, 679, 91, 53.5],
+  ['sin', 395.2, 679, 91, 53.5],
+  ['cos', 504.6, 679, 91, 53.5],
+  ['tan', 614, 679, 91, 53.5],
+  ['rcl', 67, 771, 91, 53.5],
+  ['eng', 176.4, 771, 91, 53.5],
+  ['lparen', 285.8, 771, 91, 53.5],
+  ['rparen', 395.2, 771, 91, 53.5],
+  ['sd', 504.6, 771, 91, 53.5],
+  ['mplus', 614, 771, 91, 53.5],
+  ['7', 68, 869, 112, 76.5],
+  ['8', 199, 869, 112, 76.5],
+  ['9', 330.5, 869, 112, 76.5],
+  ['del', 460, 869, 112, 76.5],
+  ['ac', 591, 869, 112, 76.5],
+  ['4', 68, 976.5, 112, 76.5],
+  ['5', 199, 976.5, 112, 76.5],
+  ['6', 330.5, 976.5, 112, 76.5],
+  ['times', 460, 976.5, 112, 76.5],
+  ['divide', 591, 976.5, 112, 76.5],
+  ['1', 68, 1084, 112, 76.5],
+  ['2', 199, 1084, 112, 76.5],
+  ['3', 330.5, 1084, 112, 76.5],
+  ['plus', 460, 1084, 112, 76.5],
+  ['minus', 591, 1084, 112, 76.5],
+  ['0', 68, 1191.5, 112, 76.5],
+  ['dot', 199, 1191.5, 112, 76.5],
+  ['exp', 330.5, 1191.5, 112, 76.5],
+  ['ans', 460, 1191.5, 112, 76.5],
+  ['eq', 591, 1191.5, 112, 76.5],
 ].map(([id, ...place]) => ({ id, style: box(...place) }));
 const NAMES = {
   up: '▲', down: '▼', left: '◀', right: '▶', calc: 'CALC', integral: '∫', inv: 'x⁻¹', logk: 'log base', frac: 'fraction', sqrt: '√', square: 'x²', powk: 'x to the power', log10: 'log', neg: '(−)',
@@ -69,8 +69,8 @@ const NAMES = {
 const shape = (id) => (/^(shift|alpha|mode|on|up|down|left|right)$/.test(id) ? id.replace(/shift|alpha|mode|on/, 'round') : 'key');
 
 // Signs above the dots. The picture has them in two rows, every other one in each, so that none touches its neighbour
-const ROW = { x: 82, y: 218, w: 498, h: 24 };
-const SIGNS = [64.5, 74.5, 84.8, 101.5, 118.3, 140.8, 166, 190.4, 208.8, 225, 235, 245, 258.8, 272.8, 295.8, 313.8, 322.6, 337.8].map((x) => 88 + (x - 60) * 1.59);
+const ROW = { x: 88, y: 79, w: 596, h: 25 };
+const SIGNS = [64.5, 74.5, 84.8, 101.5, 118.3, 140.8, 166, 190.4, 208.8, 225, 235, 245, 258.8, 272.8, 295.8, 313.8, 322.6, 337.8].map((x) => 97.5 + (x - 60) * 1.977);
 const SIGN_STYLES = SIGNS.map((x, i) => {
   const from = Math.max(ROW.x, i > 1 ? (SIGNS[i - 2] + x) / 2 : 0);
   const to = Math.min(ROW.x + ROW.w, i < 16 ? (SIGNS[i + 2] + x) / 2 : 1e9);
@@ -82,7 +82,7 @@ const SIGN_STYLES = SIGNS.map((x, i) => {
     backgroundPosition: `${(from - ROW.x) / (ROW.w - w) * 100}% ${i % 2 * 100}%`,
   };
 });
-const DOTS = box(88, 242, 460.8, 148.8);
+const DOTS = box(97.5, 110.2, 573, 185.05);
 
 /** The calculator. It takes the width it is given; keys of the keyboard work after a click on it. */
 export default function ClassCalc({ className = '', style, autoFocus = false }) {
@@ -100,14 +100,14 @@ export default function ClassCalc({ className = '', style, autoFocus = false }) 
     const draw = () => {
       if (!look || !canvas.current) return;
       const width = canvas.current.clientWidth * (window.devicePixelRatio || 1);
-      paint(canvas.current, look, Math.max(1, Math.ceil(width / 96)), blink);
+      paint(canvas.current, look, Math.max(96, Math.round(width)), blink);
     };
     const refresh = () => {
       look = calc.look();
       blink = true;
       clearInterval(timer);
       // a timer only while there is a cursor to blink
-      if (look.dots.some((d) => d & 1)) timer = setInterval(() => { if (!document.hidden) { blink = !blink; draw(); } }, 500);
+      if (look.lines[4] > 0) timer = setInterval(() => { if (!document.hidden) { blink = !blink; draw(); } }, 500);
       draw();
       setShown(look.signs);
     };
@@ -164,7 +164,7 @@ export default function ClassCalc({ className = '', style, autoFocus = false }) 
   return (
     <div ref={root} className={`classcalc ${className}`} style={style} dir="ltr" tabIndex={0} role="group" aria-label="Scientific calculator"
       onKeyDown={onKeyDown} onPointerDown={onPointerDown} onPointerUp={up} onPointerCancel={up} onPointerLeave={up} onClick={onClick}>
-      <img src={large} srcSet={`${small} 416w, ${large} 691w`} sizes="(max-width: 400px) 100vw, 380px" width={W} height={H} alt="" draggable={false} decoding="async" />
+      <img src={large} srcSet={`${small} 480w, ${large} 850w`} sizes="(max-width: 480px) 100vw, 480px" width={W} height={H} alt="" draggable={false} decoding="async" />
       {SIGN_STYLES.map((s, i) => (shown >>> i & 1 ? <i key={i} style={s} /> : null))}
       <canvas ref={canvas} style={DOTS} width={96} height={31} aria-hidden="true" />
       {failed && <p style={DOTS} role="alert">Could not load. Refresh the page.</p>}

@@ -6,6 +6,7 @@ pub mod display;
 pub mod engine;
 pub mod font;
 pub mod keys;
+pub mod ink;
 pub mod lcd;
 pub mod num;
 pub mod solvers;

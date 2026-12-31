@@ -59,32 +59,51 @@ export async function createCalculator() {
         start();
       }
     },
-    /** Dots (0 empty, 1 cursor, 2 full, 3 full without the cursor), bits of the signs, contrast 1 to 9 */
+    /** What to paint (numbers as in web/src/lib.rs), bits of the signs, contrast 1 to 9 */
     look() {
-      x.draw();
-      return { dots: new Uint8Array(x.memory.buffer, at, W * H).slice(), signs: x.signs(), contrast: x.contrast() };
+      const from = x.draw();
+      const [dark, light] = new Float32Array(x.memory.buffer, from, 2);
+      return { lines: new Float32Array(x.memory.buffer, from, 10 + 6 * (dark + light)).slice(), signs: x.signs(), contrast: x.contrast() };
     },
   };
 }
 
-/** Paint the dots on a canvas, `zoom` pixels each */
-export function paint(canvas, { dots, contrast }, zoom, blink) {
-  const w = W * zoom;
-  if (canvas.width !== w) {
+/** Write the display on a canvas `w` pixels wide, with a round pen */
+export function paint(canvas, { lines, contrast }, w, blink) {
+  const h = Math.ceil(w * H / W);
+  if (canvas.width !== w || canvas.height !== h) {
     canvas.width = w;
-    canvas.height = H * zoom;
+    canvas.height = h;
   }
   const g = canvas.getContext('2d');
-  g.clearRect(0, 0, w, H * zoom);
-  g.fillStyle = `rgba(12,12,18,${Math.min(0.45 + 0.11 * contrast, 1)})`;
-  const on = (v) => v === 2 || v === (blink ? 1 : 3);
-  for (let y = 0; y < H; y++) {
-    for (let c = 0; c < W; c++) {
-      const from = c;
-      while (c < W && on(dots[y * W + c])) c++;
-      if (c > from) g.fillRect(from * zoom, y * zoom, (c - from) * zoom, zoom);
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.clearRect(0, 0, w, h);
+  g.scale(w / W, w / W);
+  g.lineCap = 'round';
+  g.lineWidth = 1;
+  g.fillStyle = g.strokeStyle = `rgba(12,12,12,${Math.min(0.55 + 0.15 * contrast, 1)})`;
+  const [dark, light] = lines;
+  const curves = (from, n) => {
+    g.beginPath();
+    for (let i = 10 + 6 * from, end = i + 6 * n; i < end; i += 6) {
+      g.moveTo(lines[i], lines[i + 1]);
+      g.quadraticCurveTo(lines[i + 2], lines[i + 3], lines[i + 4], lines[i + 5]);
     }
+    g.stroke();
+  };
+  const box = (i) => {
+    const [x0, y0, x1, y1] = lines.subarray(i, i + 4);
+    g.fillRect(x0, y0, x1 - x0, y1 - y0);
+  };
+  curves(0, dark);
+  box(6);
+  if (light) {
+    g.globalCompositeOperation = 'destination-out';
+    g.strokeStyle = '#000';
+    curves(dark, light);
+    g.globalCompositeOperation = 'source-over';
   }
+  if (blink) box(2);
 }
 
 /** Keys of the computer keyboard: what is pressed on the calculator, or undefined */

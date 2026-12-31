@@ -2,9 +2,9 @@
   position: relative;
   width: 100%;
   /* never taller than the window */
-  max-width: min(380px, calc(96vh * 630 / 1312));
-  max-width: min(380px, calc(96dvh * 630 / 1312));
-  aspect-ratio: 630 / 1312;
+  max-width: min(480px, calc(96vh * 773 / 1292));
+  max-width: min(480px, calc(96dvh * 773 / 1292));
+  aspect-ratio: 773 / 1292;
   margin-inline: auto;
   user-select: none;
   -webkit-user-select: none;
@@ -12,9 +12,9 @@
   contain: layout style;
 }
 .classcalc:focus { outline: none; }
-.classcalc:focus-visible { outline: 2px solid #43a5ec; outline-offset: 2px; border-radius: 14%/7%; }
+.classcalc:focus-visible { outline: 2px solid #43a5ec; outline-offset: 2px; border-radius: 3%/1.8%; }
 .classcalc > * { position: absolute; margin: 0; padding: 0; }
-.classcalc > img { inset: 0; width: 100%; height: 100%; max-width: none; pointer-events: none; }
+.classcalc > img { border-radius: 3%/1.8%; inset: 0; width: 100%; height: 100%; max-width: none; pointer-events: none; }
 .classcalc > i { background-repeat: no-repeat; pointer-events: none; }
 .classcalc > canvas { pointer-events: none; }
 .classcalc > p { display: grid; place-items: center; font: 14px/1.4 system-ui, sans-serif; color: #121214; }
@@ -27,7 +27,7 @@
   cursor: pointer;
   /* a finger on a key presses it; the page is scrolled from anywhere else */
   touch-action: none;
-  border-radius: 9%/14%;
+  border-radius: 10%/17%;
 }
 .classcalc > .round { border-radius: 50%; }
 .classcalc > .up { border-radius: 12% 12% 50% 50%/10% 10% 40% 40%; }

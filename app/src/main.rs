@@ -1,23 +1,20 @@
 //! ClassCalc ES: a scientific calculator with a small dot display, as a native desktop window.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
-mod ink;
-mod paint;
+mod label;
 mod skin;
 
 use classcalc_es_core::calc::Calc;
 use classcalc_es_core::display::Settings;
 use classcalc_es_core::keys::{self, KEYS};
-use classcalc_es_core::lcd;
+use classcalc_es_core::{ink, lcd};
 use eframe::egui::*;
-use skin::ORIGIN;
+use skin::{places, SIZE};
 use std::path::PathBuf;
 
-/// Size of the calculator in its own units; everything scales with the window
-const SIZE: Vec2 = vec2(630.0, 1312.0);
 /// Size of a unit when the window opens
-const SCALE: f32 = 0.66;
+const SCALE: f32 = 0.67;
 /// Where the dots are, and the size of one
-const DOTS: (f32, f32, f32) = (482.0, 296.0, 4.8);
+const DOTS: (f32, f32, f32) = (97.5, 110.2, 573.0 / 96.0);
 
 #[derive(Default)]
 struct Options {
@@ -27,8 +24,6 @@ struct Options {
     scale: f32,
     /// show every other sign of the display at once, from this one on
     signs: Option<usize>,
-    /// show the case with its round edge
-    alone: bool,
 }
 struct Window {
     calc: Calc,
@@ -37,16 +32,9 @@ struct Window {
     flash: Option<(&'static str, f64)>,
     shot: Option<PathBuf>,
     signs: Option<usize>,
-    alone: bool,
     frames: u32,
-    /// the LCD picture, and the dots, zoom and contrast it was made from
-    lcd: Option<(TextureHandle, Vec<bool>, usize, u8)>,
-    /// the picture of the case, and its size
-    case: Option<(TextureHandle, [usize; 2])>,
-    /// the size the window is being given, and since when
-    resized: ([usize; 2], f64),
-    /// the slanted letters on it
-    math: Vec<ink::Math>,
+    /// the LCD picture, and what it was made from: dots, cursor, points to a dot, contrast
+    lcd: Option<(TextureHandle, Vec<bool>, Option<[i32; 4]>, f32, u8)>,
     /// the key held down with the mouse
     held: Option<&'static str>,
     /// when the cursor last started to blink
@@ -63,12 +51,11 @@ fn main() -> eframe::Result {
     while let Some(a) = args.next() {
         match a.as_str() {
             "--keys" => o.keys = args.next().unwrap_or_default(),
-            // the three that follow are for making the pictures of the web version
+            // the two that follow are for making the pictures of the web version
             "--signs" => o.signs = args.next().and_then(|s| s.parse().ok()),
-            "--alone" => o.alone = true,
             "--places" => {
                 for (id, c, size) in places() {
-                    println!("{id} {} {} {} {}", c.x - ORIGIN.x, c.y - ORIGIN.y, size.x, size.y);
+                    println!("{id} {} {} {} {}", c.x, c.y, size.x, size.y);
                 }
                 return Ok(());
             }
@@ -97,7 +84,7 @@ fn fonts(ctx: &Context) {
     let dir = PathBuf::from(std::env::var_os("WINDIR").unwrap_or("C:\\Windows".into())).join("Fonts");
     let mut f = FontDefinitions::default();
     let usual = f.families[&FontFamily::Proportional].clone();
-    for (family, files) in [("narrow", ["ARIALNB.TTF", "segoeuib.ttf"]), ("math", ["timesi.ttf", "cambriai.ttf"])] {
+    for (family, files) in [("narrow", ["ARIALNB.TTF", "segoeuib.ttf"]), ("math", ["timesbi.ttf", "cambriaz.ttf"])] {
         let mut list = vec![];
         for name in files {
             if let Ok(data) = std::fs::read(dir.join(name)) {
@@ -119,7 +106,7 @@ impl Window {
                 calc.set = Settings::from_text(&s);
             }
         }
-        let mut w = Window { saved: calc.set, calc, signs: o.signs, alone: o.alone, flash: None, shot: o.shot, frames: 0, lcd: None, case: None, resized: ([0; 2], 0.0), math: { let mut p = ink::Pen { to: None, math: vec![] }; ink::write(&mut p); p.math }, held: None, awake: 0.0 };
+        let mut w = Window { saved: calc.set, calc, signs: o.signs, flash: None, shot: o.shot, frames: 0, lcd: None, held: None, awake: 0.0 };
         for k in o.keys.split_whitespace() {
             let (prefix, id) = k.split_once(':').unwrap_or(("", k));
             match prefix {
@@ -199,10 +186,10 @@ impl eframe::App for Window {
 impl Window {
     fn draw(&mut self, ui: &mut Ui) {
         let all = ui.max_rect();
-        ui.painter().rect_filled(all, 0.0, if self.alone { Color32::from_rgb(0xdc, 0xdd, 0xde) } else { skin::FACE_COLOR });
+        ui.painter().rect_filled(all, 0.0, skin::FACE);
         let u = (all.width() / SIZE.x).min(all.height() / SIZE.y);
         let o = all.center() - SIZE * u / 2.0;
-        let at = |x: f32, y: f32, w: f32, h: f32| Rect::from_min_size(o + (vec2(x, y) - ORIGIN) * u, vec2(w, h) * u);
+        let at = |x: f32, y: f32, w: f32, h: f32| Rect::from_min_size(o + vec2(x, y) * u, vec2(w, h) * u);
         self.keyboard(ui);
         self.mouse(ui, &at);
         self.body(ui, u, &at);
@@ -220,56 +207,17 @@ impl Window {
         }
     }
 }
-/// Every key: name, middle, size
-fn places() -> Vec<(&'static str, Vec2, Vec2)> {
-    let mut v = vec![];
-    for (id, x) in [("shift", 488.3), ("alpha", 570.2), ("mode", 846.0), ("on", 928.0)] {
-        v.push((id, vec2(x, 565.4), vec2(50.0, 50.0)));
-    }
-    for (id, x, y, w, h) in [("up", 708.3, 564.4, 45.2, 60.6), ("down", 708.3, 647.6, 45.2, 60.6), ("left", 645.6, 606.0, 67.0, 44.6), ("right", 771.0, 606.0, 67.0, 44.6)] {
-        v.push((id, vec2(x, y), vec2(w, h)));
-    }
-    let six = [490.9, 577.9, 664.8, 752.2, 839.5, 926.6];
-    let five = [499.0, 604.4, 709.2, 814.2, 919.0];
-    let (small, large) = (vec2(70.8, 43.2), vec2(86.4, 62.0));
-    let rows: [(f32, &[f32], &str, Vec2); 8] = [
-        (668.1, &[490.9, 577.9, 839.5, 926.6], "calc integral inv logk", small),
-        (743.0, &six, "frac sqrt square powk log10 ln", small),
-        (818.3, &six, "neg dms hyp sin cos tan", small),
-        (893.1, &six, "rcl eng lparen rparen sd mplus", small),
-        (989.8, &five, "7 8 9 del ac", large),
-        (1080.6, &five, "4 5 6 times divide", large),
-        (1171.8, &five, "1 2 3 plus minus", large),
-        (1262.6, &five, "0 dot exp ans eq", large),
-    ];
-    for (y, xs, ids, size) in rows {
-        v.extend(xs.iter().zip(ids.split(' ')).map(|(x, id)| (keys::key(id).expect("a key").id, vec2(*x, y), size)));
-    }
-    v
-}
-
 impl Window {
     fn body(&mut self, ui: &mut Ui, u: f32, at: &dyn Fn(f32, f32, f32, f32) -> Rect) {
-        let p = ui.painter().clone();
-        let point = |x: f32, y: f32| at(x, y, 0.0, 0.0).min;
-        self.case(ui, u, at(ORIGIN.x, ORIGIN.y, SIZE.x, SIZE.y));
-        for m in &self.math {
-            let g = p.layout_no_wrap(m.c.to_string(), FontId::new(m.size * u, FontFamily::Name("math".into())), Color32::from_rgb((m.color >> 16) as u8, (m.color >> 8) as u8, m.color as u8).gamma_multiply(0.86));
-            let foot = g.rows.first().map_or(0.0, |r| r.pos.y + r.row.glyphs.first().map_or(0.0, |g| g.pos.y));
-            p.galley(point(m.at.0, m.at.1) - vec2(0.0, foot), g, Color32::WHITE);
-        }
-        self.screen(ui, u, at);
-
         let now = ui.input(|i| i.time);
         let pointer = ui.input(|i| i.pointer.hover_pos());
-        for (id, c, size) in places() {
-            let r = at(c.x - size.x / 2.0, c.y - size.y / 2.0, size.x, size.y);
+        let places = places();
+        skin::case(ui.painter(), u, &|x, y| at(x, y, 0.0, 0.0).min, &|id| {
             let down = self.held == Some(id) || self.flash.is_some_and(|(f, t)| f == id && now - t < 0.12);
-            if down || pointer.is_some_and(|q| r.contains(q)) {
-                let shade = if down { Color32::from_black_alpha(95) } else { Color32::from_white_alpha(12) };
-                p.add(Shape::convex_polygon(skin::outline(id, c, size, 0.0).into_iter().map(|q| point(q.0, q.1)).collect(), shade, Stroke::NONE));
-            }
-        }
+            let over = pointer.is_some_and(|q| places.iter().any(|(k, c, size)| *k == id && at(c.x - size.x / 2.0, c.y - size.y / 2.0, size.x, size.y).contains(q)));
+            (down, over)
+        });
+        self.screen(ui, u, at);
     }
     /// A key works at the moment it is pressed, like a real one, wherever the mouse goes after that
     fn mouse(&mut self, ui: &Ui, at: &dyn Fn(f32, f32, f32, f32) -> Rect) {
@@ -289,60 +237,36 @@ impl Window {
             }
         }
     }
-    /// The case is painted once for each size of the window
-    fn case(&mut self, ui: &Ui, u: f32, place: Rect) {
-        let ppp = ui.ctx().pixels_per_point();
-        let size = [(place.width() * ppp).round().max(1.0) as usize, (place.height() * ppp).round().max(1.0) as usize];
-        // while the window is being resized the old picture is stretched, and painted again when that has ended
-        let now = ui.input(|i| i.time);
-        if self.resized.0 != size {
-            self.resized = (size, now);
-        }
-        let settled = now - self.resized.1 >= 0.15;
-        if self.case.as_ref().is_none_or(|c| c.1 != size && settled) {
-            let c = skin::case(size[0], size[1], u * ppp, self.alone);
-            let img = ColorImage::new(size, c.px.iter().map(|q| Color32::from_rgb(q[0].round() as u8, q[1].round() as u8, q[2].round() as u8)).collect());
-            self.case = Some((ui.ctx().load_texture("case", img, TextureOptions::LINEAR), size));
-        }
-        if self.case.as_ref().is_some_and(|c| c.1 != size) {
-            ui.ctx().request_repaint_after(std::time::Duration::from_millis(50));
-        }
-        if let Some((t, _)) = &self.case {
-            let corner = (place.min.to_vec2() * ppp).round() / ppp;
-            let r = Rect::from_min_size(corner.to_pos2(), vec2(size[0] as f32, size[1] as f32) / ppp);
-            ui.painter().image(t.id(), r, Rect::from_min_max(Pos2::ZERO, pos2(1.0, 1.0)), Color32::WHITE);
-        }
-    }
     fn screen(&mut self, ui: &mut Ui, u: f32, at: &dyn Fn(f32, f32, f32, f32) -> Rect) {
         let (w, h) = (lcd::W as usize, lcd::H as usize);
         let paper = at(DOTS.0, DOTS.1, w as f32 * DOTS.2, h as f32 * DOTS.2);
         let blink = self.shot.is_some() || ((ui.input(|i| i.time) - self.awake) * 2.0) as i64 % 2 == 0;
-        let dots = lcd::show(&self.calc).dots(blink);
+        let l = lcd::show(&self.calc);
+        let cursor = l.cursor.filter(|_| blink);
         if let Some(first) = self.signs {
             skin::signs(ui.painter(), &|x, y| at(x, y, 0.0, 0.0).min, u, &skin::SIGNS.iter().skip(first).step_by(2).map(|s| s.0).collect::<Vec<_>>());
-        } else if !self.calc.off {
-            skin::signs(ui.painter(), &|x, y| at(x, y, 0.0, 0.0).min, u, &self.calc.signs());
+        } else {
+            skin::signs(ui.painter(), &|x, y| at(x, y, 0.0, 0.0).min, u, &if self.calc.off { vec![] } else { self.calc.signs() });
         }
-        // whole screen pixels for each dot where that wastes little room
+        // whole screen pixels for each dot where that changes little
         let ppp = ui.ctx().pixels_per_point();
         let mut d = paper.width() / w as f32 * ppp;
-        if d >= 2.0 && d.fract() < 0.1 {
-            d = d.floor();
+        if (d - d.round()).abs() < 0.1 {
+            d = d.round();
         }
-        let zoom = d.ceil().max(1.0) as usize;
         let contrast = self.calc.set.contrast;
-        if self.lcd.as_ref().is_none_or(|s| s.1 != dots || s.2 != zoom || s.3 != contrast) {
-            let ink = Color32::from_rgb(0x0c, 0x0c, 0x12).gamma_multiply((0.45 + 0.11 * contrast as f32).min(1.0));
-            let px = (0..h * zoom).flat_map(|y| (0..w * zoom).map(move |x| (x, y))).map(|(x, y)| if dots[y / zoom * w + x / zoom] { ink } else { Color32::TRANSPARENT }).collect();
-            let img = ColorImage::new([w * zoom, h * zoom], px);
+        let made = |s: &(TextureHandle, Vec<bool>, Option<[i32; 4]>, f32, u8)| s.1 == l.on && s.2 == cursor && s.3 == d && s.4 == contrast;
+        let size = [(w as f32 * d).ceil().max(1.0) as usize, (h as f32 * d).ceil().max(1.0) as usize];
+        if !self.lcd.as_ref().is_some_and(made) {
+            let img = writing(&l, cursor, d, size, skin::INK.gamma_multiply((0.55 + 0.15 * contrast as f32).min(1.0)));
             let tex = match self.lcd.take() {
                 Some((mut t, ..)) => { t.set(img, TextureOptions::LINEAR); t }
                 None => ui.ctx().load_texture("lcd", img, TextureOptions::LINEAR),
             };
-            self.lcd = Some((tex, dots, zoom, contrast));
+            self.lcd = Some((tex, l.on, cursor, d, contrast));
         }
-        let size = vec2(w as f32, h as f32) * d / ppp;
-        let corner = ((paper.center() - size / 2.0).to_vec2() * ppp).round() / ppp;
+        let size = vec2(size[0] as f32, size[1] as f32) / ppp;
+        let corner = ((paper.center() - vec2(w as f32, h as f32) * d / ppp / 2.0).to_vec2() * ppp).round() / ppp;
         if let Some(s) = &self.lcd {
             ui.painter().image(s.0.id(), Rect::from_min_size(corner.to_pos2(), size), Rect::from_min_max(Pos2::ZERO, pos2(1.0, 1.0)), Color32::WHITE);
         }
@@ -364,6 +288,49 @@ impl Window {
             ctx2.request_repaint();
         });
     }
+}
+/// The picture of the display with `d` points to a dot
+fn writing(l: &lcd::Lcd, cursor: Option<[i32; 4]>, d: f32, [w, h]: [usize; 2], color: Color32) -> ColorImage {
+    let ink::Ink { dark, cell, light } = ink::ink(l);
+    let mut cover = cover(&dark, d, [w, h]);
+    let mut fill = |r: [f32; 4]| {
+        let [x0, y0, x1, y1] = r.map(|v| (v.max(0.0) * d).round() as usize);
+        for y in y0..y1.min(h) {
+            cover[y * w + x0.min(w)..y * w + x1.min(w)].fill(1.0);
+        }
+    };
+    cell.into_iter().chain(cursor.map(|c| c.map(|v| v as f32))).for_each(&mut fill);
+    if !light.is_empty() {
+        cover.iter_mut().zip(self::cover(&light, d, [w, h])).for_each(|(c, l)| *c = c.min(1.0 - l));
+    }
+    ColorImage::new([w, h], cover.into_iter().map(|c| color.gamma_multiply(c)).collect())
+}
+/// How much of each point the pen covers
+fn cover(curves: &[ink::Curve], d: f32, [w, h]: [usize; 2]) -> Vec<f32> {
+    let mut cover = vec![0.0f32; w * h];
+    for &[a, c, b] in curves {
+        let at = |t: f32| {
+            let f = |a: f32, c: f32, b: f32| ((1.0 - t) * (1.0 - t) * a + 2.0 * t * (1.0 - t) * c + t * t * b) * d;
+            vec2(f(a.0, c.0, b.0), f(a.1, c.1, b.1))
+        };
+        // a straight one needs no parts
+        let bent = ((c.0 - a.0) * (b.1 - a.1) - (c.1 - a.1) * (b.0 - a.0)).abs() > 1e-3;
+        let parts = if bent { 5 } else { 1 };
+        for k in 0..parts {
+            let (p, q) = (at(k as f32 / parts as f32), at((k + 1) as f32 / parts as f32));
+            let (r, v) = (d / 2.0, q - p);
+            let span = |a: f32, b: f32, n: usize| ((a.min(b) - r - 1.0).max(0.0) as usize)..(((a.max(b) + r + 2.0) as usize).min(n));
+            for y in span(p.y, q.y, h) {
+                for x in span(p.x, q.x, w) {
+                    let m = vec2(x as f32 + 0.5, y as f32 + 0.5) - p;
+                    let t = (m.dot(v) / v.length_sq().max(1e-9)).clamp(0.0, 1.0);
+                    let o = &mut cover[y * w + x];
+                    *o = o.max((r - (m - v * t).length() + 0.5).clamp(0.0, 1.0));
+                }
+            }
+        }
+    }
+    cover
 }
 fn save_png(path: &std::path::Path, img: &ColorImage) -> Result<(), Box<dyn std::error::Error>> {
     let bytes: Vec<u8> = img.pixels().iter().flat_map(|p| p.to_array()).collect();
@@ -402,7 +369,7 @@ mod tests {
         /// Move, press and release over separate frames, at a point in calculator units
         fn click(&mut self, screen: Rect, x: f32, y: f32) {
             let u = (screen.width() / SIZE.x).min(screen.height() / SIZE.y);
-            let pos = screen.center() + (vec2(x, y) - ORIGIN - SIZE / 2.0) * u;
+            let pos = screen.center() + (vec2(x, y) - SIZE / 2.0) * u;
             let button = |pressed| Event::PointerButton { pos, button: PointerButton::Primary, pressed, modifiers: Modifiers::NONE };
             self.frame(screen, vec![Event::PointerMoved(pos)]);
             self.frame(screen, vec![button(true)]);

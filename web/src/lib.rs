@@ -1,22 +1,22 @@
 //! The calculator for a web page: a few plain functions over the engine, called by react/engine.js.
 //! One instance of the module is one calculator. Everything is passed through `BUF`.
-use classcalc_es_core::{calc::Calc, display::Settings, engine, keys::KEYS, lcd};
+use classcalc_es_core::{calc::Calc, display::Settings, engine, ink, keys::KEYS, lcd};
 use std::cell::RefCell;
 
-const DOTS: usize = (lcd::W * lcd::H) as usize;
 /// In the order of the picture signs.webp, which is that of `SIGNS` in app/src/skin.rs
 const SIGNS: [&str; 18] = ["S", "A", "M", "STO", "RCL", "STAT", "CMPLX", "MAT", "VCT", "D", "R", "G", "FIX", "SCI", "Math", "▼", "▲", "Disp"];
 
 struct State {
     calc: Calc,
-    buf: [u8; DOTS],
+    buf: [u8; 256],
+    lines: Vec<f32>,
 }
-thread_local!(static STATE: RefCell<State> = RefCell::new(State { calc: Calc::default(), buf: [0; DOTS] }));
+thread_local!(static STATE: RefCell<State> = RefCell::new(State { calc: Calc::default(), buf: [0; 256], lines: vec![] }));
 fn with<T>(f: impl FnOnce(&mut State) -> T) -> T {
     STATE.with(|s| f(&mut s.borrow_mut()))
 }
 
-/// Where the dots and the settings are read and written
+/// Where the settings are read and written
 #[no_mangle]
 pub extern "C" fn buffer() -> *mut u8 {
     with(|s| s.buf.as_mut_ptr())
@@ -32,14 +32,20 @@ pub extern "C" fn press(key: usize) {
         with(|s| s.calc.press(k.id));
     }
 }
-/// Write the 96 × 31 dots, one byte each: 0 empty, 1 the cursor (blinks), 2 full, 3 full only without the cursor
+/// Prepare the display and give the place of its numbers: how many dark curves and how many light ones,
+/// the cursor and the dark cell (left, top, right, bottom; all 0 if there is none), then six for each curve.
+/// Lengths are in dots; the display is 96 × 31.
 #[no_mangle]
-pub extern "C" fn draw() {
+pub extern "C" fn draw() -> *const f32 {
     with(|s| {
         let l = lcd::show(&s.calc);
-        for ((to, a), b) in s.buf.iter_mut().zip(l.dots(false)).zip(l.dots(true)) {
-            *to = match (a, b) { (false, false) => 0, (false, true) => 1, (true, true) => 2, (true, false) => 3 };
-        }
+        let i = ink::ink(&l);
+        s.lines.clear();
+        s.lines.extend([i.dark.len() as f32, i.light.len() as f32]);
+        s.lines.extend(l.cursor.map_or([0.0; 4], |c| c.map(|v| v as f32)));
+        s.lines.extend(i.cell.unwrap_or([0.0; 4]));
+        s.lines.extend(i.dark.iter().chain(&i.light).flatten().flat_map(|p| [p.0, p.1]));
+        s.lines.as_ptr()
     })
 }
 /// The signs above the dots, one bit each

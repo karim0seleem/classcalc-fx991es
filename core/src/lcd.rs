@@ -222,6 +222,8 @@ pub struct Lcd {
     pub on: Vec<bool>,
     /// the cursor, to be drawn or not as it blinks: left, top, right, bottom
     pub cursor: Option<[i32; 4]>,
+    /// the cell of a table that is shown light on dark
+    pub cell: Option<[i32; 4]>,
 }
 impl Lcd {
     fn dot(&mut self, x: i32, y: i32) {
@@ -372,7 +374,7 @@ fn beside(v: f64, room: i32, set: &Settings) -> Rich {
 }
 
 pub fn show(c: &Calc) -> Lcd {
-    let mut l = Lcd { on: vec![false; (W * H) as usize], cursor: None };
+    let mut l = Lcd { on: vec![false; (W * H) as usize], cursor: None, cell: None };
     if c.off {
         return l;
     }
@@ -574,6 +576,7 @@ fn grid(c: &Calc, l: &mut Lcd, list: List, r: usize, col: usize) {
             }
             let x = edge(j) - width + 1;
             if (top + k, left + j) == (r, col) {
+                l.cell = Some([edge(j) - 23, y - 5, edge(j) + 1, y + 1]);
                 for yy in y - 5..=y {
                     for xx in edge(j) - 23..=edge(j) {
                         l.dot(xx, yy);
