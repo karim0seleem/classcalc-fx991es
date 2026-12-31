@@ -379,7 +379,7 @@ pub fn token(t: &str) -> String {
             "conv" => data::conversion(n).unwrap().0,
             "hex" => hex_digits(v),
             "base" => v.into(),
-            "est" => match v { "x" => "Ⓧ", "x1" => "Ⓧ₁", "x2" => "Ⓧ₂", "y" => "Ⓩ", _ => "▸t" }.into(),
+            "est" => match v { "x" => "Ⓨ", "x1" => "Ⓨ₁", "x2" => "Ⓨ₂", "y" => "Ⓩ", _ => "▸t" }.into(),
             _ => match v {
                 "x̄" => "Ⓜ".into(), "ȳ" => "Ⓝ".into(), "a" => "ᴀ".into(), "b" => "ʙ".into(), "c" => "ᴄ".into(), "Med" => "med".into(), "Q1" | "Q3" | "r" | "n" => v.into(),
                 "min(x)" => "minX".into(), "max(x)" => "maxX".into(), "min(y)" => "minY".into(), "max(y)" => "maxY".into(),

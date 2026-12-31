@@ -6,7 +6,7 @@ mod skin;
 use classcalc_es_core::calc::Calc;
 use classcalc_es_core::display::Settings;
 use classcalc_es_core::keys::{self, KEYS};
-use classcalc_es_core::{ink, lcd};
+use classcalc_es_core::lcd;
 use eframe::egui::*;
 use skin::{places, SIZE};
 use std::path::PathBuf;
@@ -14,7 +14,7 @@ use std::path::PathBuf;
 /// Size of a unit when the window opens
 const SCALE: f32 = 0.67;
 /// Where the dots are, and the size of one
-const DOTS: (f32, f32, f32) = (97.5, 110.2, 573.0 / 96.0);
+const DOTS: (f32, f32, f32) = (97.5, 108.7, 573.0 / 192.0);
 
 #[derive(Default)]
 struct Options {
@@ -33,8 +33,8 @@ struct Window {
     shot: Option<PathBuf>,
     signs: Option<usize>,
     frames: u32,
-    /// the LCD picture, and what it was made from: dots, cursor, points to a dot, contrast
-    lcd: Option<(TextureHandle, Vec<bool>, Option<[i32; 4]>, f32, u8)>,
+    /// the LCD picture, and what it was made from: dots, points to a dot, contrast
+    lcd: Option<(TextureHandle, Vec<bool>, usize, u8)>,
     /// the key held down with the mouse
     held: Option<&'static str>,
     /// when the cursor last started to blink
@@ -242,7 +242,6 @@ impl Window {
         let paper = at(DOTS.0, DOTS.1, w as f32 * DOTS.2, h as f32 * DOTS.2);
         let blink = self.shot.is_some() || ((ui.input(|i| i.time) - self.awake) * 2.0) as i64 % 2 == 0;
         let l = lcd::show(&self.calc);
-        let cursor = l.cursor.filter(|_| blink);
         if let Some(first) = self.signs {
             skin::signs(ui.painter(), &|x, y| at(x, y, 0.0, 0.0).min, u, &skin::SIGNS.iter().skip(first).step_by(2).map(|s| s.0).collect::<Vec<_>>());
         } else {
@@ -251,22 +250,24 @@ impl Window {
         // whole screen pixels for each dot where that changes little
         let ppp = ui.ctx().pixels_per_point();
         let mut d = paper.width() / w as f32 * ppp;
-        if (d - d.round()).abs() < 0.1 {
+        if (d - d.round()).abs() < 0.05 {
             d = d.round();
         }
+        let zoom = d.ceil().max(1.0) as usize;
         let contrast = self.calc.set.contrast;
-        let made = |s: &(TextureHandle, Vec<bool>, Option<[i32; 4]>, f32, u8)| s.1 == l.on && s.2 == cursor && s.3 == d && s.4 == contrast;
-        let size = [(w as f32 * d).ceil().max(1.0) as usize, (h as f32 * d).ceil().max(1.0) as usize];
-        if !self.lcd.as_ref().is_some_and(made) {
-            let img = writing(&l, cursor, d, size, skin::INK.gamma_multiply((0.55 + 0.15 * contrast as f32).min(1.0)));
+        let dots = l.dots(blink);
+        if self.lcd.as_ref().is_none_or(|s| s.1 != dots || s.2 != zoom || s.3 != contrast) {
+            let ink = skin::INK.gamma_multiply((0.55 + 0.15 * contrast as f32).min(1.0));
+            let px = (0..h * zoom).flat_map(|y| (0..w * zoom).map(move |x| (x, y))).map(|(x, y)| if dots[y / zoom * w + x / zoom] { ink } else { Color32::TRANSPARENT }).collect();
+            let img = ColorImage::new([w * zoom, h * zoom], px);
             let tex = match self.lcd.take() {
                 Some((mut t, ..)) => { t.set(img, TextureOptions::LINEAR); t }
                 None => ui.ctx().load_texture("lcd", img, TextureOptions::LINEAR),
             };
-            self.lcd = Some((tex, l.on, cursor, d, contrast));
+            self.lcd = Some((tex, dots, zoom, contrast));
         }
-        let size = vec2(size[0] as f32, size[1] as f32) / ppp;
-        let corner = ((paper.center() - vec2(w as f32, h as f32) * d / ppp / 2.0).to_vec2() * ppp).round() / ppp;
+        let size = vec2(w as f32, h as f32) * d / ppp;
+        let corner = ((paper.center() - size / 2.0).to_vec2() * ppp).round() / ppp;
         if let Some(s) = &self.lcd {
             ui.painter().image(s.0.id(), Rect::from_min_size(corner.to_pos2(), size), Rect::from_min_max(Pos2::ZERO, pos2(1.0, 1.0)), Color32::WHITE);
         }
@@ -288,49 +289,6 @@ impl Window {
             ctx2.request_repaint();
         });
     }
-}
-/// The picture of the display with `d` points to a dot
-fn writing(l: &lcd::Lcd, cursor: Option<[i32; 4]>, d: f32, [w, h]: [usize; 2], color: Color32) -> ColorImage {
-    let ink::Ink { dark, cell, light } = ink::ink(l);
-    let mut cover = cover(&dark, d, [w, h]);
-    let mut fill = |r: [f32; 4]| {
-        let [x0, y0, x1, y1] = r.map(|v| (v.max(0.0) * d).round() as usize);
-        for y in y0..y1.min(h) {
-            cover[y * w + x0.min(w)..y * w + x1.min(w)].fill(1.0);
-        }
-    };
-    cell.into_iter().chain(cursor.map(|c| c.map(|v| v as f32))).for_each(&mut fill);
-    if !light.is_empty() {
-        cover.iter_mut().zip(self::cover(&light, d, [w, h])).for_each(|(c, l)| *c = c.min(1.0 - l));
-    }
-    ColorImage::new([w, h], cover.into_iter().map(|c| color.gamma_multiply(c)).collect())
-}
-/// How much of each point the pen covers
-fn cover(curves: &[ink::Curve], d: f32, [w, h]: [usize; 2]) -> Vec<f32> {
-    let mut cover = vec![0.0f32; w * h];
-    for &[a, c, b] in curves {
-        let at = |t: f32| {
-            let f = |a: f32, c: f32, b: f32| ((1.0 - t) * (1.0 - t) * a + 2.0 * t * (1.0 - t) * c + t * t * b) * d;
-            vec2(f(a.0, c.0, b.0), f(a.1, c.1, b.1))
-        };
-        // a straight one needs no parts
-        let bent = ((c.0 - a.0) * (b.1 - a.1) - (c.1 - a.1) * (b.0 - a.0)).abs() > 1e-3;
-        let parts = if bent { 5 } else { 1 };
-        for k in 0..parts {
-            let (p, q) = (at(k as f32 / parts as f32), at((k + 1) as f32 / parts as f32));
-            let (r, v) = (d / 2.0, q - p);
-            let span = |a: f32, b: f32, n: usize| ((a.min(b) - r - 1.0).max(0.0) as usize)..(((a.max(b) + r + 2.0) as usize).min(n));
-            for y in span(p.y, q.y, h) {
-                for x in span(p.x, q.x, w) {
-                    let m = vec2(x as f32 + 0.5, y as f32 + 0.5) - p;
-                    let t = (m.dot(v) / v.length_sq().max(1e-9)).clamp(0.0, 1.0);
-                    let o = &mut cover[y * w + x];
-                    *o = o.max((r - (m - v * t).length() + 0.5).clamp(0.0, 1.0));
-                }
-            }
-        }
-    }
-    cover
 }
 fn save_png(path: &std::path::Path, img: &ColorImage) -> Result<(), Box<dyn std::error::Error>> {
     let bytes: Vec<u8> = img.pixels().iter().flat_map(|p| p.to_array()).collect();

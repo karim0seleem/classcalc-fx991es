@@ -747,7 +747,7 @@ impl Calc {
     fn scroll_result(&mut self) -> bool {
         let room = crate::lcd::result_width(self);
         match &mut self.result {
-            Some(s) if room - s.scroll * 8 > 96 => {
+            Some(s) if room - s.scroll * crate::lcd::LETTER > crate::lcd::W => {
                 s.scroll += 1;
                 true
             }
@@ -1167,16 +1167,16 @@ impl Calc {
             List::Stat => {
                 let mut h = vec!["X"];
                 h.extend((self.stat_kind > 0).then_some("Y"));
-                h.extend(self.set.stat_freq.then_some("Ⓠ"));
+                h.extend(self.set.stat_freq.then_some("FREQ"));
                 let most = [80, 40, 26][h.len() - 1];
                 (h, (self.stat.len() + 1).min(most))
             }
             List::Table => {
-                let mut h = vec!["X", "Ⓕ"];
-                h.extend(self.table_g.then_some("Ⓖ"));
+                let mut h = vec!["X", "f(X)"];
+                h.extend(self.table_g.then_some("g(X)"));
                 (h, self.table.len() + 1)
             }
-            List::Dist => (vec!["X", "Ⓐ"], self.dist_list.as_ref().map_or(1, |d| (d.0.len() + 1).min(25))),
+            List::Dist => (vec!["X", "ANS"], self.dist_list.as_ref().map_or(1, |d| (d.0.len() + 1).min(25))),
         }
     }
     /// A cell: a number, "error" as Err, or nothing

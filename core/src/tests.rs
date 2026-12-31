@@ -144,3 +144,29 @@ fn no_key_sequence_breaks_it() {
         }
     }
 }
+#[test]
+fn everything_can_be_written() {
+    use crate::{data, display::token, font::{write, Face}};
+    for (name, _) in data::CONSTANTS {
+        write(name, Face::Large);
+        write(name, Face::Small);
+    }
+    for n in 1..=40 {
+        write(&token(&format!("conv:{n}")), Face::Large);
+    }
+    let mut c = Calc::default();
+    for (kind, id) in (0..8).flat_map(|k| ["base", "clr", "cmplx", "dim0", "dim1", "dim2", "dist", "distr", "drg", "eqn", "fix", "hyp", "ineq", "ineq2", "ineq3", "len0", "len1", "len2", "matdata", "matdim", "matrix", "minmax", "mode", "mthio", "newtype", "norm", "reg", "sci", "setcmplx", "setdisp", "setrdec", "setstat", "settable", "setup", "stat", "statedit", "statrow", "stattype", "sum", "var", "vctdata", "vctdim", "vector", "verify", "way3", "way4", "way5"].map(|i| (k, i))) {
+        c.stat_kind = kind;
+        let m = c.menu(id);
+        for page in &m.pages {
+            for (name, action) in page {
+                // a number, a colon and the name fit in their part of the line
+                let w = write(&format!("1:{name}"), Face::Large).w;
+                assert!(w <= if m.columns == 2 { lcd::W / 2 } else { lcd::W }, "{id} {name} {w}");
+                if ["stat:", "est:"].iter().any(|p| action.starts_with(p)) {
+                    write(&token(action), Face::Large);
+                }
+            }
+        }
+    }
+}

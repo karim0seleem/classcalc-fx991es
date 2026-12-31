@@ -2,7 +2,7 @@
 
 **A free, open-source alternative to the Casio fx-991ES PLUS scientific calculator, made for teachers.**
 
-ClassCalc ES is a desktop calculator for Windows, written in Rust, and a light React component for websites. The key order and the menus follow the fx-991ES PLUS C, with a clear display that is easy to read on a projector, a PC or a tablet.
+ClassCalc ES is a desktop calculator for Windows, written in Rust, and a light React component for websites. The key order and the menus follow the fx-991ES PLUS C, with a 192 × 63 dot display like that of ClassCalc, easy to read on a projector, a PC or a tablet.
 
 <p align="center"><img src="docs/classcalc-es.png" alt="ClassCalc ES" width="300"></p>
 
@@ -44,7 +44,7 @@ About 240 KB compressed, loaded only when the calculator is reached or opened. N
 
 حاسبة ديسكتوب لويندوز بنفس ترتيب زراير وقوايم وشاشة fx-991ES PLUS C، مكتوبة بلغة Rust وبتشتغل من غير إنترنت ومن غير لايسنس. ومعاها نسخة خفيفة لمواقع React في فولدر `web`.
 
-الكود كله مكتوب من الأول. أشكال حروف الشاشة مبنية على نقط شاشة المحاكي وهو شغال، ومرسومة بقلم ناعم بدل المربعات. ومفيش أي ملف من ملفات Casio جوه المشروع.
+الكود كله مكتوب من الأول. حروف الشاشة ودقتها (192 × 63 نقطة) هي نفسها بتاعة ClassCalc. ومفيش أي ملف من ملفات Casio جوه المشروع.
 
 ألوان الزراير وترتيبها على fx-991ES PLUS الأسود. القوايم والحسابات على نسخة PLUS C، وفيها دوال زيادة مش مكتوبة على الزراير: ÷R وGCD وLCM وInt وIntg وPreAns وΠ وVERIFY.
 

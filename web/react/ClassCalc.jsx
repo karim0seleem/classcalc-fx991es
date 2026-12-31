@@ -82,7 +82,7 @@ const SIGN_STYLES = SIGNS.map((x, i) => {
     backgroundPosition: `${(from - ROW.x) / (ROW.w - w) * 100}% ${i % 2 * 100}%`,
   };
 });
-const DOTS = box(97.5, 110.2, 573, 185.05);
+const DOTS = box(97.5, 108.7, 573, 188);
 
 /** The calculator. It takes the width it is given; keys of the keyboard work after a click on it. */
 export default function ClassCalc({ className = '', style, autoFocus = false }) {
@@ -100,14 +100,14 @@ export default function ClassCalc({ className = '', style, autoFocus = false }) 
     const draw = () => {
       if (!look || !canvas.current) return;
       const width = canvas.current.clientWidth * (window.devicePixelRatio || 1);
-      paint(canvas.current, look, Math.max(96, Math.round(width)), blink);
+      paint(canvas.current, look, Math.max(1, Math.ceil(width / 192)), blink);
     };
     const refresh = () => {
       look = calc.look();
       blink = true;
       clearInterval(timer);
       // a timer only while there is a cursor to blink
-      if (look.lines[4] > 0) timer = setInterval(() => { if (!document.hidden) { blink = !blink; draw(); } }, 500);
+      if (look.dots.some((d) => d & 1)) timer = setInterval(() => { if (!document.hidden) { blink = !blink; draw(); } }, 500);
       draw();
       setShown(look.signs);
     };
@@ -166,7 +166,7 @@ export default function ClassCalc({ className = '', style, autoFocus = false }) 
       onKeyDown={onKeyDown} onPointerDown={onPointerDown} onPointerUp={up} onPointerCancel={up} onPointerLeave={up} onClick={onClick}>
       <img src={large} srcSet={`${small} 480w, ${large} 850w`} sizes="(max-width: 480px) 100vw, 480px" width={W} height={H} alt="" draggable={false} decoding="async" />
       {SIGN_STYLES.map((s, i) => (shown >>> i & 1 ? <i key={i} style={s} /> : null))}
-      <canvas ref={canvas} style={DOTS} width={96} height={31} aria-hidden="true" />
+      <canvas ref={canvas} style={DOTS} width={192} height={63} aria-hidden="true" />
       {failed && <p style={DOTS} role="alert">Could not load. Refresh the page.</p>}
       {KEYS.map(({ id, style: s }) => (
         <button key={id} type="button" tabIndex={-1} data-key={id} data-down={down === id || undefined} className={shape(id)} style={s} aria-label={NAMES[id] ?? id.toUpperCase()} />
