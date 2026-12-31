@@ -11,13 +11,13 @@ ClassCalc ES is a desktop calculator for Windows, written in Rust, and a light R
 - Statistics, tables, SOLVE and CALC
 - Works offline, no license needed
 
-Made by **Eng. Karim Seleem**. See also [ClassCalc](https://github.com/karim0seleem/ClassCalc), the alternative to the fx-991ARX.
+Made by **Eng. Karim Seleem**. See also [ClassCalc](https://github.com/karim0seleem/classcalc-fx991arx), the alternative to the fx-991ARX.
 
 > ClassCalc ES is an independent project. It is not made by, linked to or endorsed by CASIO. "Casio" and "fx-991ES PLUS" are named only to say which calculator this is an alternative to; the names belong to their owner.
 
 ## Download
 
-Get **ClassCalc-ES-windows.zip** from [Releases](https://github.com/karim0seleem/ClassCalc-ES/releases/latest), unzip it and open `ClassCalc-ES.exe`. Nothing to install. The program is not signed, so Windows may show a warning the first time.
+Get **ClassCalc-ES-windows.zip** from [Releases](https://github.com/karim0seleem/classcalc-fx991es/releases/latest), unzip it and open `ClassCalc-ES.exe`. Nothing to install. The program is not signed, so Windows may show a warning the first time.
 
 ## In a React website
 
